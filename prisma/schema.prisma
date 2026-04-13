@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AgentType {
+  COLLECTOR
+  INFILTRATOR
+  GUARDIAN
+}
+
+enum GameStatus {
+  ACTIVE
+  FINISHED
+}
+
+enum CellType {
+  POI
+  ROAD
+  EMPTY
+}
+
+model User {
+  id         String   @id @default(cuid())
+  username   String   @unique
+  email      String   @unique
+  password   String
+  totalWins  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  agents     Agent[]
+  sessions   GameSession[]
+}
+
+model GameSession {
+  id        String     @id @default(cuid())
+  startDate DateTime   @default(now())
+  status    GameStatus @default(ACTIVE)
+  cells     MapCell[]
+  players   User[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model MapCell {
+  id           String      @id @default(cuid())
+  gameSessionId String
+  gameSession   GameSession @relation(fields: [gameSessionId], references: [id])
+  x            Int
+  y            Int
+  type         CellType    @default(EMPTY)
+  ownerId      String?
+  owner        User?       @relation(fields: [ownerId], references: [id])
+  agentId      String?     @unique
+  agent        Agent?      @relation(fields: [agentId], references: [id])
+
+  @@unique([gameSessionId, x, y])
+}
+
+model Agent {
+  id           String     @id @default(cuid())
+  type         AgentType
+  level        Int        @default(1)
+  ownerId      String
+  owner        User       @relation(fields: [ownerId], references: [id])
+  cell         MapCell?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
